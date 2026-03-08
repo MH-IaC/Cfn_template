@@ -1,0 +1,38 @@
+{
+  "stackset_name": "c-system-dev-plan-1",
+  "target_account_id": "418892985047",
+  "region": "ap-northeast-1",
+
+  "template": "plans/plan-1.yml",
+
+  "parameters": [
+    {
+      "ParameterKey": "TemplateBucket",
+      "ParameterValue": "my-cfn-template-bucket-20260307"
+    },
+    {
+      "ParameterKey": "SysName",
+      "ParameterValue": "c-system"
+    },
+    {
+      "ParameterKey": "VpcCidr",
+      "ParameterValue": "10.10.0.0/16"
+    },
+    {
+      "ParameterKey": "PublicSubnetCidr01",
+      "ParameterValue": "10.10.1.0/24"
+    },
+    {
+      "ParameterKey": "PublicSubnetCidr02",
+      "ParameterValue": "10.10.2.0/24"
+    },
+    {
+      "ParameterKey": "InstanceType",
+      "ParameterValue": "t3.micro"
+    },
+    {
+      "ParameterKey": "DesiredCapacity",
+      "ParameterValue": "1"
+    }
+  ]
+}

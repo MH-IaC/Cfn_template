@@ -1,0 +1,33 @@
+version: 0.2
+
+env:
+  shell: bash
+
+phases:
+  install:
+    commands:
+      - set -euo pipefail
+      - echo "[INFO] install phase started"
+      - aws --version
+      - bash --version
+      - jq --version || true
+      - yum install -y python3-pip
+      - pip3 install cfn-lint
+      - chmod +x cicd/validate_stacksets.sh
+
+  pre_build:
+    commands:
+      - echo "[INFO] pre_build phase started"
+      - export ENV_NAME="${ENV_NAME:?ENV_NAME is required}"
+      - echo "[INFO] ENV_NAME=${ENV_NAME}"
+      - test -f "cicd/${ENV_NAME}/stacksets.txt"
+
+  build:
+    commands:
+      - echo "[INFO] build phase started"
+      - ./cicd/validate_stacksets.sh
+
+artifacts:
+  files:
+    - validate-output/**/*
+  discard-paths: no

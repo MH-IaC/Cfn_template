@@ -1,0 +1,141 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: EC2 ASG Module
+
+Parameters:
+  SysName:
+    Type: String
+
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+
+  Subnet01Id:
+    Type: AWS::EC2::Subnet::Id
+  
+  Subnet02Id:
+    Type: AWS::EC2::Subnet::Id
+
+  InstanceType:
+    Type: String
+    Default: t3.micro
+
+  DesiredCapacity:
+    Type: Number
+    Default: 1
+    MinValue: 1
+    MaxValue: 2
+
+  # MinSize:
+  #   Type: Number
+  #   Default: 1
+
+  # MaxSize:
+  #   Type: Number
+  #   Default: 3
+
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Conditions:
+  CreateEC2: !Equals [!Ref DesiredCapacity, 2]
+
+
+Resources:
+  ########################################
+  # Security Group
+  ########################################
+  InstanceSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: !Sub "${SysName} EC2 Security Group"
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub "${SysName}-ec2-sg"
+
+  ########################################
+  # Launch Template
+  ########################################
+  LaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: !Sub "${SysName}-lt"
+      LaunchTemplateData:
+        ImageId: !Ref LatestAmiId
+        InstanceType: !Ref InstanceType
+        SecurityGroupIds:
+          - !Ref InstanceSecurityGroup
+        TagSpecifications:
+          - ResourceType: instance
+            Tags:
+              - Key: Name
+                Value: !Sub "${SysName}-ec2"
+
+  ########################################
+  # Auto Scaling Group
+  ########################################
+  AutoScalingGroup01:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Properties:
+      AutoScalingGroupName: !Sub "${SysName}-asg-01"
+      VPCZoneIdentifier:
+        - !Ref Subnet01Id
+      MinSize: 1
+      MaxSize: 1
+      DesiredCapacity: 1
+      LaunchTemplate:
+        LaunchTemplateId: !Ref LaunchTemplate
+        Version: !GetAtt LaunchTemplate.LatestVersionNumber
+      Tags:
+        - Key: Name
+          Value: !Sub "${SysName}-ec2-instence01"
+          PropagateAtLaunch: true
+
+  AutoScalingGroup02:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Condition: CreateEC2
+    Properties:
+      AutoScalingGroupName: !Sub "${SysName}-asg-02"
+      VPCZoneIdentifier:
+        - !Ref Subnet02Id
+      MinSize: 1
+      MaxSize: 1
+      DesiredCapacity: 1
+      LaunchTemplate:
+        LaunchTemplateId: !Ref LaunchTemplate
+        Version: !GetAtt LaunchTemplate.LatestVersionNumber
+      Tags:
+        - Key: Name
+          Value: !Sub "${SysName}-ec2-instence02"
+          PropagateAtLaunch: true
+
+Outputs:
+  InstanceSecurityGroupId:
+    Description: EC2 Security Group ID
+    Value: !Ref InstanceSecurityGroup
+    Export:
+      Name: !Sub "${SysName}-Ec2SecurityGroupId"
+
+  LaunchTemplateId:
+    Description: Launch Template ID
+    Value: !Ref LaunchTemplate
+    Export:
+      Name: !Sub "${SysName}-LaunchTemplateId"
+
+  AutoScalingGroupName01:
+    Description: Auto Scaling Group Name
+    Value: !Ref AutoScalingGroup01
+    Export:
+      Name: !Sub "${SysName}-AutoScalingGroupName01"
+
+  AutoScalingGroupName02:
+    Description: Auto Scaling Group Name
+    Condition: CreateEC2
+    Value: !Ref AutoScalingGroup02
+    Export:
+      Name: !Sub "${SysName}-AutoScalingGroupName02"

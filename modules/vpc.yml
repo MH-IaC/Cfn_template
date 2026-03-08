@@ -1,0 +1,134 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: VPC Module
+
+Parameters:
+  SysName:
+    Type: String
+
+  VpcCidr:
+    Type: String
+
+  PublicSubnetCidr01:
+    Type: String
+
+  PublicSubnetCidr02:
+    Type: String
+
+  AvailabilityZone01:
+    Type: String
+    Default: ap-northeast-1a
+
+  AvailabilityZone02:
+    Type: String
+    Default: ap-northeast-1c
+
+Resources:
+  ########################################
+  # VPC
+  ########################################
+  VPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VpcCidr
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${SysName}-vpc"
+
+  ########################################
+  # Public Subnet
+  ########################################
+  PublicSubnet01:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: !Ref PublicSubnetCidr01
+      AvailabilityZone: !Ref AvailabilityZone01
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${SysName}-public-subnet-01"
+
+  PublicSubnet02:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: !Ref PublicSubnetCidr02
+      AvailabilityZone: !Ref AvailabilityZone02
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub "${SysName}-public-subnet-02"
+
+  ########################################
+  # Internet Gateway
+  ########################################
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub "${SysName}-igw"
+
+  AttachGateway:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref VPC
+      InternetGatewayId: !Ref InternetGateway
+
+  ########################################
+  # Route Table
+  ########################################
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub "${SysName}-public-rt"
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: AttachGateway
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetRouteTableAssociation01:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet01
+      RouteTableId: !Ref PublicRouteTable
+
+  PublicSubnetRouteTableAssociation02:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet02
+      RouteTableId: !Ref PublicRouteTable
+
+Outputs:
+  VpcId:
+    Description: VPC ID
+    Value: !Ref VPC
+    Export:
+      Name: !Sub "${SysName}-VpcId"
+
+  PublicSubnet01Id:
+    Description: Public Subnet ID
+    Value: !Ref PublicSubnet01
+    Export:
+      Name: !Sub "${SysName}-PublicSubnet01Id"
+
+  PublicSubnet02Id:
+    Description: Public Subnet ID
+    Value: !Ref PublicSubnet02
+    Export:
+      Name: !Sub "${SysName}-PublicSubnet02Id"
+
+  PublicRouteTableId:
+    Description: Public Route Table ID
+    Value: !Ref PublicRouteTable
+    Export:
+      Name: !Sub "${SysName}-PublicRouteTableId"
